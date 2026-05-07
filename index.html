@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>FastAPI Page</title>
+</head>
+
+<body>
+    <h1>Hello from FastAPI</h1>
+
+    <p id="prompt"></p>
+
+    <!-- TEXT INPUT -->
+    <label for="message">Paste resume text here:</label><br>
+    <textarea id="message" rows="6" cols="60"></textarea><br><br>
+
+    <!-- FILE INPUT -->
+    <label for="doc-upload">Or upload PDF / Word file:</label><br>
+    <input type="file" id="doc-upload" accept=".pdf,.doc,.docx,.txt"><br><br>
+
+    <!-- BUTTON -->
+    <button onclick="executeAnalysis()">Execute</button>
+
+    <p id="loading"></p>
+    <div id="result"></div>
+
+    <script>
+        function executeAnalysis() {
+            const text = document.getElementById("message").value.trim();
+            const fileInput = document.getElementById("doc-upload");
+            const file = fileInput.files[0];
+
+            document.getElementById("loading").innerText = "Analyzing resume...";
+
+            // ---- CASE 1: FILE UPLOAD ----
+            if (file) {
+                const formData = new FormData();
+                formData.append("file", file);
+
+                fetch("http://127.0.0.1:8000/analyze-file", {
+                    method: "POST",
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(handleResponse)
+                .catch(handleError);
+
+            // ---- CASE 2: TEXT INPUT ----
+            } else if (text) {
+                fetch("http://127.0.0.1:8000/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text })
+                })
+                .then(res => res.json())
+                .then(handleResponse)
+                .catch(handleError);
+
+            } else {
+                alert("Please enter text or upload a file.");
+                document.getElementById("loading").innerText = "";
+            }
+        }
+
+        function handleResponse(data) {
+            console.log(data);
+            document.getElementById("prompt").innerText = JSON.stringify(data, null, 2);
+            document.getElementById("result").innerHTML = createList(data);
+            document.getElementById("loading").innerText = "";
+        }
+
+        function handleError(err) {
+            console.error(err);
+            document.getElementById("loading").innerText = "Error occurred";
+        }
+
+        function createList(obj) {
+            let html = "<ul>";
+            for (let key in obj) {
+                if (typeof obj[key] === "object" && obj[key] !== null) {
+                    html += `<li><strong>${key}:</strong> ${createList(obj[key])}</li>`;
+                } else {
+                    html += `<li><strong>${key}:</strong> ${obj[key]}</li>`;
+                }
+            }
+            html += "</ul>";
+            return html;
+        }
+    </script>
+
+</body>
+
+</html>
